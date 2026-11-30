@@ -3,17 +3,21 @@
 import { Dialog } from "radix-ui";
 import PawIcon from "@assets/icons/paw.svg";
 import { FamilyMemberForm } from "./FamilyMemberForm";
+import { Family } from "@/app/_types/family/family";
 
 type FamilyMemberModalProps = {
   isOpen: boolean;
   onSuccess: () => void;
   onClose: () => void;
+  // 編集時
+  family: Family | null;
 };
 
 export const FamilyMemberModal: React.FC<FamilyMemberModalProps> = ({
   isOpen,
   onSuccess,
   onClose,
+  family,
 }) => {
   return (
     <Dialog.Root
@@ -46,9 +50,17 @@ export const FamilyMemberModal: React.FC<FamilyMemberModalProps> = ({
               className="text-darkPink w-[31px] h-[31px]"
               aria-hidden="true"
             />
-            メンバーを追加
+            {family ? "メンバーを編集" : "メンバーを追加"}
           </Dialog.Title>
-          <FamilyMemberForm mode="create" onSuccess={onSuccess} />
+          {family ? (
+            <FamilyMemberForm
+              mode="edit"
+              onSuccess={onSuccess}
+              family={family}
+            />
+          ) : (
+            <FamilyMemberForm mode="create" onSuccess={onSuccess} />
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
