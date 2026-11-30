@@ -16,7 +16,10 @@ export const FamilyMemberList: React.FC = () => {
     useFetch<GetFamiliesResponse>(`/api/families`);
   // SWRから家族一覧を取り出す。まだ取得できていなければ、ひとまず空の配列にする
   const families = data?.families ?? [];
-  console.log(families);
+  const handleSuccess = () => {
+    mutate();
+    setIsModalOpen(false);
+  };
   return (
     <div className="text-small">
       <div className="flex justify-center items-start py-10">
@@ -55,6 +58,7 @@ export const FamilyMemberList: React.FC = () => {
           </div>
           <FamilyMemberModal
             isOpen={isModalOpen}
+            onSuccess={handleSuccess}
             onClose={() => setIsModalOpen(false)}
           />
         </div>
