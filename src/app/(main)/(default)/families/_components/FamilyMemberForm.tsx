@@ -13,6 +13,7 @@ import { FamilyColorSelect } from "./FamilyColorSelect";
 import { FormButton } from "@/app/_components/FormButton";
 import { createFamily } from "../_lib/createFamily";
 import toast from "react-hot-toast";
+import { updateFamily } from "../_lib/updateFamily";
 
 // 編集時に家族情報を渡す
 type FamilyMemberFormProps =
@@ -44,7 +45,11 @@ export const FamilyMemberForm: React.FC<FamilyMemberFormProps> = (props) => {
   const onSubmit = async (data: FamilyFormData) => {
     const toastId = toast.loading(isEdit ? "更新中です…" : "登録中です…");
     try {
-      await createFamily(data);
+      if (isEdit) {
+        await updateFamily(props.family.id, data);
+      } else {
+        await createFamily(data);
+      }
       toast.success(isEdit ? "家族を更新しました！" : "家族を登録しました！", {
         id: toastId,
       });
