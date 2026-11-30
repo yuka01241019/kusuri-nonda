@@ -7,7 +7,12 @@ type FormButtonProps = {
   disabled?: boolean;
   icon?: React.ReactNode; //任意のアイコンを渡す
   showIcon?: boolean; //アイコンを表示するかどうか
-  variant?: "primary" | "secondary" | "outline" | "dangerText";
+  variant?:
+    | "primary"
+    | "secondary"
+    | "outline"
+    | "dangerText"
+    | "primaryBorderless";
   onClick?: () => void;
   type?: "submit" | "button";
 } & React.ButtonHTMLAttributes<HTMLButtonElement>;
@@ -32,6 +37,7 @@ export const FormButton = forwardRef<HTMLButtonElement, FormButtonProps>(
       secondary: "bg-submitBtn text-white border border-transparent",
       outline: "bg-white text-textMain border-textMain",
       dangerText: "bg-transparent text-red-500 border border-textMain",
+      primaryBorderless: "bg-darkPink text-white border border-transparent",
     }[variant];
     return (
       <button

@@ -47,7 +47,7 @@ export const FamilyMemberList: React.FC = () => {
             <FormButton
               type="button"
               text="メンバーを追加"
-              variant="secondary"
+              variant="primaryBorderless"
               showIcon={true}
               icon={<AddFamilyIcon />}
               onClick={() => setIsModalOpen(true)}
