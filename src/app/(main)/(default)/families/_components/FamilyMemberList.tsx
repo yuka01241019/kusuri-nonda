@@ -51,6 +51,7 @@ export const FamilyMemberList: React.FC = () => {
                         family={family}
                         isLast={index === families.length - 1}
                         onEdit={handleEdit}
+                        onDelete={mutate}
                       />
                     );
                   })
