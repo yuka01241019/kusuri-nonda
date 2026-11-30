@@ -8,10 +8,13 @@ import { FormButton } from "@/app/_components/FormButton";
 import AddFamilyIcon from "@assets/icons/family/addFamily.svg";
 import { useState } from "react";
 import { FamilyMemberModal } from "./FamilyMemberModal";
+import { Family } from "@/app/_types/family/family";
 
 export const FamilyMemberList: React.FC = () => {
   // モーダル開閉管理
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // 誰を編集するか管理
+  const [selectedFamily, setSelectedFamily] = useState<Family | null>(null);
   const { data, isLoading, mutate } =
     useFetch<GetFamiliesResponse>(`/api/families`);
   // SWRから家族一覧を取り出す。まだ取得できていなければ、ひとまず空の配列にする
@@ -19,6 +22,14 @@ export const FamilyMemberList: React.FC = () => {
   const handleSuccess = () => {
     mutate();
     setIsModalOpen(false);
+  };
+  const handleCreate = () => {
+    setSelectedFamily(null);
+    setIsModalOpen(true);
+  };
+  const handleEdit = (family: Family) => {
+    setSelectedFamily(family);
+    setIsModalOpen(true);
   };
   return (
     <div className="text-small">
@@ -39,6 +50,7 @@ export const FamilyMemberList: React.FC = () => {
                         key={family.id}
                         family={family}
                         isLast={index === families.length - 1}
+                        onEdit={handleEdit}
                       />
                     );
                   })
@@ -53,13 +65,14 @@ export const FamilyMemberList: React.FC = () => {
               variant="primaryBorderless"
               showIcon={true}
               icon={<AddFamilyIcon />}
-              onClick={() => setIsModalOpen(true)}
+              onClick={handleCreate}
             />
           </div>
           <FamilyMemberModal
             isOpen={isModalOpen}
             onSuccess={handleSuccess}
             onClose={() => setIsModalOpen(false)}
+            family={selectedFamily}
           />
         </div>
       </div>
