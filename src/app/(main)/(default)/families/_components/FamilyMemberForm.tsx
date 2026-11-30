@@ -9,6 +9,10 @@ import {
 import { Family } from "@/app/_types/family/family";
 import { FAMILY_COLORS } from "@/app/_constants/familyColors";
 import { FormInput } from "@/app/_components/FormInput";
+import { FamilyColorSelect } from "./FamilyColorSelect";
+import { FormButton } from "@/app/_components/FormButton";
+import { createFamily } from "../_lib/createFamily";
+import toast from "react-hot-toast";
 
 // 編集時に家族情報を渡す
 type FamilyMemberFormProps =
@@ -37,9 +41,24 @@ export const FamilyMemberForm: React.FC<FamilyMemberFormProps> = (props) => {
       color: colorResult.success ? colorResult.data : FAMILY_COLORS[0],
     },
   });
-  // const onSubmit = async (data: FamilyFormData) => {};
+  const onSubmit = async (data: FamilyFormData) => {
+    const toastId = toast.loading(isEdit ? "更新中です…" : "登録中です…");
+    try {
+      await createFamily(data);
+      toast.success(isEdit ? "家族を更新しました！" : "家族を登録しました！", {
+        id: toastId,
+      });
+      props.onSuccess();
+    } catch (error) {
+      if (error instanceof Error) {
+        toast.error(error.message, { id: toastId });
+      } else {
+        toast.error("予期せぬエラーが発生しました", { id: toastId });
+      }
+    }
+  };
   return (
-    <div>
+    <form onSubmit={handleSubmit(onSubmit)}>
       <FormInput
         id="name"
         label="名前"
@@ -47,6 +66,23 @@ export const FamilyMemberForm: React.FC<FamilyMemberFormProps> = (props) => {
         error={errors.name?.message}
         disabled={isSubmitting}
       />
-    </div>
+      <FamilyColorSelect
+        label="カラー"
+        value={watch("color")}
+        onChange={(selectedColor) => {
+          setValue("color", selectedColor);
+        }}
+        error={errors.color?.message}
+        disabled={isSubmitting}
+      />
+      <div className="flex justify-center mt-4">
+        <FormButton
+          text={buttonText}
+          variant="primaryBorderless"
+          type="submit"
+          disabled={isSubmitting}
+        />
+      </div>
+    </form>
   );
 };
