@@ -2,14 +2,17 @@
 
 import { Dialog } from "radix-ui";
 import PawIcon from "@assets/icons/paw.svg";
+import { FamilyMemberForm } from "./FamilyMemberForm";
 
 type FamilyMemberModalProps = {
   isOpen: boolean;
+  onSuccess: () => void;
   onClose: () => void;
 };
 
 export const FamilyMemberModal: React.FC<FamilyMemberModalProps> = ({
   isOpen,
+  onSuccess,
   onClose,
 }) => {
   return (
@@ -25,8 +28,8 @@ export const FamilyMemberModal: React.FC<FamilyMemberModalProps> = ({
         <Dialog.Content
           onPointerDownOutside={(e) => e.preventDefault()}
           className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[90]
-            w-[90%] max-w-[350px]
-            bg-white rounded-[16px] p-6 shadow-lg
+          w-[95%] max-w-[370px] px-[34px]
+            bg-white rounded-[16px] py-6 shadow-lg
             text-small text-textMain"
         >
           <Dialog.Close
@@ -45,6 +48,7 @@ export const FamilyMemberModal: React.FC<FamilyMemberModalProps> = ({
             />
             メンバーを追加
           </Dialog.Title>
+          <FamilyMemberForm mode="create" onSuccess={onSuccess} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
