@@ -7,11 +7,13 @@ import TrashIcon from "@assets/icons/trash.svg";
 type FamilyMemberItemProps = {
   family: Family;
   isLast: boolean;
+  onEdit: (family: Family) => void;
 };
 
 export const FamilyMemberItem: React.FC<FamilyMemberItemProps> = ({
   family,
   isLast,
+  onEdit,
 }) => {
   return (
     <div
@@ -27,6 +29,7 @@ export const FamilyMemberItem: React.FC<FamilyMemberItemProps> = ({
           <button
             type="button"
             aria-label={`${family.name}を編集する`}
+            onClick={() => onEdit(family)}
             className="rounded-full p-2 hover:bg-lightPink"
           >
             <EditIcon className="w-6 h-6" />
