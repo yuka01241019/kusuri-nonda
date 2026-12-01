@@ -42,15 +42,12 @@ export const FamilyMemberForm: React.FC<FamilyMemberFormProps> = (props) => {
       color: colorResult.success ? colorResult.data : FAMILY_COLORS[0],
     },
   });
-  const onSubmit = async (data: FamilyFormData) => {
-    const toastId = toast.loading(isEdit ? "更新中です…" : "登録中です…");
+  // 新規登録処理
+  const handlePost = async (data: FamilyFormData) => {
+    const toastId = toast.loading("登録中です…");
     try {
-      if (isEdit) {
-        await updateFamily(props.family.id, data);
-      } else {
-        await createFamily(data);
-      }
-      toast.success(isEdit ? "家族を更新しました！" : "家族を登録しました！", {
+      await createFamily(data);
+      toast.success("家族を登録しました！", {
         id: toastId,
       });
       props.onSuccess();
@@ -61,6 +58,26 @@ export const FamilyMemberForm: React.FC<FamilyMemberFormProps> = (props) => {
         toast.error("予期せぬエラーが発生しました", { id: toastId });
       }
     }
+  };
+  // 編集処理
+  const handleUpdate = async (familyId: number, data: FamilyFormData) => {
+    const toastId = toast.loading("更新中です…");
+    try {
+      await updateFamily(familyId, data);
+      toast.success("家族を更新しました！", {
+        id: toastId,
+      });
+      props.onSuccess();
+    } catch (error) {
+      if (error instanceof Error) {
+        toast.error(error.message, { id: toastId });
+      } else {
+        toast.error("予期せぬエラーが発生しました", { id: toastId });
+      }
+    }
+  };
+  const onSubmit = async (data: FamilyFormData) => {
+    isEdit ? await handleUpdate(props.family.id, data) : await handlePost(data);
   };
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
