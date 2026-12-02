@@ -86,6 +86,8 @@ export const GET = async (request: NextRequest) => {
   try {
     const pets = await prisma.pet.findMany({
       where: {
+        // 未削除のペットのみ取得
+        deletedAt: null,
         user: {
           supabaseUserId: data.user.id,
         },
