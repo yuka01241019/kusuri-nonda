@@ -152,7 +152,8 @@ export const GET = async (
       );
     }
     const medication = await prisma.medication.findUnique({
-      where: { id: medicationId, userId: dbUser.id },
+      // 論理削除されていない薬のみ取得
+      where: { id: medicationId, userId: dbUser.id, deletedAt: null },
       // DBからレスポンスに必要な項目のみ取得
       select: { id: true, name: true, form: true, color: true }, // id,name,form,colorを取得する
     });
