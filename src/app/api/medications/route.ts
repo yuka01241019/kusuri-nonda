@@ -87,7 +87,8 @@ export const GET = async (request: NextRequest) => {
     //薬一覧と薬の総件数を同時に取得
     const [medications, totalCount] = await Promise.all([
       prisma.medication.findMany({
-        where: { userId: dbUser.id },
+        // 論理削除されていない薬のみ取得
+        where: { userId: dbUser.id, deletedAt: null },
         select: { id: true, name: true, form: true, color: true },
         orderBy: { createdAt: "desc" },
         //全件取得の場合はスキップ・取得件数を指定しない
@@ -95,7 +96,7 @@ export const GET = async (request: NextRequest) => {
         take: all ? undefined : pageSize,
       }),
       prisma.medication.count({
-        where: { userId: dbUser.id },
+        where: { userId: dbUser.id, deletedAt: null },
       }),
     ]);
     //全部で何ページあるか

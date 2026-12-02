@@ -49,11 +49,12 @@ export const DELETE = async (
         { status: 400 },
       );
     }
-    // ログイン中のユーザーが登録した薬を削除する
-    const result = await prisma.medication.deleteMany({
-      where: { id: medicationId, userId: dbUser.id },
+    // ログインユーザーが所有する未削除の薬を論理削除
+    const result = await prisma.medication.updateMany({
+      where: { id: medicationId, userId: dbUser.id, deletedAt: null },
+      data: { deletedAt: new Date() },
     });
-    // 削除件数が0件だったらエラーを返す
+    // 更新件数が0件だったらエラーを返す
     if (result.count === 0) {
       return NextResponse.json(
         { message: "薬が見つかりません" },
@@ -101,7 +102,8 @@ export const PUT = async (
       );
     }
     const medication = await prisma.medication.update({
-      where: { id: medicationId, userId: dbUser.id },
+      // ログインユーザーが所有する未削除の薬のみ更新
+      where: { id: medicationId, userId: dbUser.id, deletedAt: null },
       data: {
         name,
         form,
