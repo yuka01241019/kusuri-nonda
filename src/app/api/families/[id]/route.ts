@@ -39,9 +39,9 @@ export const PUT = async (
         { status: 400 },
       );
     }
-    // 家族がログインユーザーのものか確認（PUT APIにリクエスト時）
+    // ログインユーザーが所有する未削除の家族メンバーか確認（PUT APIにリクエスト時）
     const existingFamily = await prisma.family.findFirst({
-      where: { id: familyId, userId: dbUser.id },
+      where: { id: familyId, userId: dbUser.id, deletedAt: null },
     });
     if (!existingFamily) {
       return NextResponse.json(
@@ -60,7 +60,7 @@ export const PUT = async (
     }
     const { name, color } = result.data;
     const family = await prisma.family.update({
-      where: { id: familyId, userId: dbUser.id },
+      where: { id: familyId, userId: dbUser.id, deletedAt: null },
       data: { name, color },
       select: { id: true, name: true, color: true },
     });
@@ -105,7 +105,7 @@ export const DELETE = async (
       );
     }
     const family = await prisma.family.findFirst({
-      where: { id: familyId, userId: dbUser.id },
+      where: { id: familyId, userId: dbUser.id, deletedAt: null },
     });
     if (!family) {
       return NextResponse.json(
@@ -113,7 +113,11 @@ export const DELETE = async (
         { status: 404 },
       );
     }
-    await prisma.family.delete({ where: { id: familyId, userId: dbUser.id } });
+    await prisma.family.update({
+      where: { id: familyId, userId: dbUser.id, deletedAt: null },
+      // 現在日時を設定して論理削除
+      data: { deletedAt: new Date() },
+    });
     return NextResponse.json<DeleteFamilyResponse>(
       { message: "家族情報を削除しました" },
       { status: 200 },

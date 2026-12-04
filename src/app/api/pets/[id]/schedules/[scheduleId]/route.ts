@@ -57,8 +57,17 @@ export const DELETE = async (
         { status: 400 },
       );
     }
+    // 現在日時を取得
+    const now = new Date();
     const result = await prisma.medicationSchedule.findFirst({
-      where: { id: scheduleId, petId: petId, pet: { userId: dbUser.id } },
+      where: {
+        id: scheduleId,
+        petId: petId,
+        effectiveUntil: null,
+        effectiveFrom: { lte: now },
+        medicationScheduleLinks: { some: { medication: { deletedAt: null } } },
+        pet: { userId: dbUser.id, deletedAt: null },
+      },
     });
     if (!result) {
       return NextResponse.json(
@@ -66,8 +75,16 @@ export const DELETE = async (
         { status: 404 },
       );
     }
-    await prisma.medicationSchedule.delete({
-      where: { id: scheduleId, petId: petId, pet: { userId: dbUser.id } },
+    await prisma.medicationSchedule.update({
+      where: {
+        id: scheduleId,
+        petId: petId,
+        effectiveFrom: { lte: now },
+        effectiveUntil: null,
+        medicationScheduleLinks: { some: { medication: { deletedAt: null } } },
+        pet: { userId: dbUser.id, deletedAt: null },
+      },
+      data: { effectiveUntil: now },
     });
     return NextResponse.json<DeleteMedicationScheduleResponse>(
       { message: "スケジュールを削除しました" },
@@ -118,13 +135,23 @@ export const GET = async (
         { status: 400 },
       );
     }
+    // 現在日時を取得
+    const now = new Date();
     const schedule = await prisma.medicationSchedule.findFirst({
-      where: { id: scheduleId, petId: petId, pet: { userId: dbUser.id } },
+      where: {
+        id: scheduleId,
+        petId: petId,
+        effectiveFrom: { lte: now },
+        OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+        medicationScheduleLinks: { some: { medication: { deletedAt: null } } },
+        pet: { userId: dbUser.id, deletedAt: null },
+      },
       select: {
         id: true,
         dayType: true,
         weekdays: true,
         medicationScheduleLinks: {
+          where: { medication: { deletedAt: null } },
           select: { medication: { select: { id: true, name: true } } },
         },
         medicationScheduleTimes: { select: { time: true } },
@@ -194,11 +221,16 @@ export const PUT = async (
       );
     }
     const { medicationId, dayType, weekdays, times } = result.data;
+    // 現在日時を取得
+    const now = new Date();
     const schedule = await prisma.medicationSchedule.findFirst({
       where: {
         id: scheduleId,
         petId: petId,
-        pet: { userId: dbUser.id },
+        effectiveFrom: { lte: now },
+        OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+        medicationScheduleLinks: { some: { medication: { deletedAt: null } } },
+        pet: { userId: dbUser.id, deletedAt: null },
       },
     });
     if (!schedule) {
@@ -207,9 +239,9 @@ export const PUT = async (
         { status: 404 },
       );
     }
-    // 編集後に設定する薬がログインユーザーのものか確認（PUT APIにリクエスト時）
+    // 編集後に設定する薬がログインユーザーの所有する未削除の薬か確認（PUT APIにリクエスト時）
     const medication = await prisma.medication.findFirst({
-      where: { id: medicationId, userId: dbUser.id },
+      where: { id: medicationId, userId: dbUser.id, deletedAt: null },
     });
     if (!medication) {
       return NextResponse.json(
@@ -221,26 +253,31 @@ export const PUT = async (
       await tx.medicationSchedule.update({
         where: {
           id: scheduleId,
+          effectiveFrom: { lte: now },
+          effectiveUntil: null,
+          petId: petId,
+          medicationScheduleLinks: {
+            some: { medication: { deletedAt: null } },
+          },
+          pet: { userId: dbUser.id, deletedAt: null },
         },
-        data: { dayType: dayType, weekdays: weekdays },
-      });
-      const result = await tx.medicationScheduleLink.updateMany({
-        where: { medicationScheduleId: scheduleId },
-        data: { medicationId: medicationId },
-      });
-      if (result.count !== 1) {
-        throw new Error("薬の紐づけの更新に失敗しました");
-      }
-      await tx.medicationScheduleTime.deleteMany({
-        where: {
-          medicationScheduleId: scheduleId,
-        },
+        data: { effectiveUntil: now },
       });
       // 服薬時間の配列をDB登録用のオブジェクト配列に変換する
       const scheduleTimes = times.map((time) => {
-        return { medicationScheduleId: scheduleId, time: time };
+        return { time };
       });
-      await tx.medicationScheduleTime.createMany({ data: scheduleTimes });
+      await tx.medicationSchedule.create({
+        data: {
+          petId,
+          dayType,
+          weekdays,
+          effectiveFrom: now,
+          effectiveUntil: null,
+          medicationScheduleTimes: { create: scheduleTimes },
+          medicationScheduleLinks: { create: { medicationId } },
+        },
+      });
     });
     return NextResponse.json<PutMedicationScheduleResponse>(
       { message: "服薬スケジュールを更新しました" },

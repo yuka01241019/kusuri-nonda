@@ -31,6 +31,7 @@ model Pet {
   imagePath           String?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
+  deletedAt           DateTime?
   user                User                 @relation(fields: [userId], references: [id])
   medicationSchedules MedicationSchedule[]
   medicationRecords   MedicationRecord[]
@@ -45,6 +46,7 @@ model Medication {
   color             Color?
   createdAt         DateTime                 @default(now())
   updatedAt         DateTime                 @updatedAt
+  deletedAt         DateTime?
   user              User                     @relation(fields: [userId], references: [id])
   scheduleLinks     MedicationScheduleLink[]
   medicationRecords MedicationRecord[]
@@ -75,7 +77,9 @@ model MedicationScheduleLink {
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
   medication           Medication         @relation(fields: [medicationId], references: [id])
-  medicationSchedule   MedicationSchedule @relation(fields: [medicationScheduleId], references: [id], onDelete: Cascade)
+  medicationSchedule   MedicationSchedule @relation(fields: [medicationScheduleId], references: [id], onDelete: Restrict)
+
+  @@unique([medicationId, medicationScheduleId])
 }
 
 //薬スケジュールテーブル（対象ペット・服薬頻度・曜日）
@@ -83,13 +87,14 @@ model MedicationSchedule {
   id                      Int                      @id @default(autoincrement())
   petId                   Int
   dayType                 DayType
-  weekdays                 Weekday[]
+  weekdays                Weekday[]
+  effectiveFrom           DateTime
+  effectiveUntil          DateTime?
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
-  pet                     Pet                      @relation(fields: [petId], references: [id], onDelete: Cascade)
+  pet                     Pet                      @relation(fields: [petId], references: [id], onDelete: Restrict)
   medicationScheduleLinks MedicationScheduleLink[]
   medicationScheduleTimes MedicationScheduleTime[]
-  familyChecks            FamilyCheck[]
 }
 
 //毎日or週週の特定の曜日
@@ -116,18 +121,10 @@ model MedicationScheduleTime {
   time                 String
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
-  medicationSchedule   MedicationSchedule @relation(fields: [medicationScheduleId], references: [id], onDelete: Cascade)
-}
+  medicationSchedule   MedicationSchedule @relation(fields: [medicationScheduleId], references: [id], onDelete: Restrict)
+  medicationRecords    MedicationRecord[]
 
-//MedicationScheduleとFamily中間テーブル
-model FamilyCheck {
-  id                   Int                @id @default(autoincrement())
-  familyId             Int
-  medicationScheduleId Int
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
-  medicationSchedule   MedicationSchedule @relation(fields: [medicationScheduleId], references: [id], onDelete: Cascade)
-  family               Family             @relation(fields: [familyId], references: [id])
+  @@unique([medicationScheduleId, time])
 }
 
 //家族テーブル
@@ -138,21 +135,26 @@ model Family {
   color             String
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
+  deletedAt         DateTime?
   user              User               @relation(fields: [userId], references: [id])
   medicationRecords MedicationRecord[]
-  familyChecks      FamilyCheck[]
 }
 
 //服薬記録テーブル
 model MedicationRecord {
-  id           Int        @id @default(autoincrement())
-  familyId     Int
-  medicationId Int
-  petId        Int
-  givenAt      DateTime
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  family       Family     @relation(fields: [familyId], references: [id])
-  medication   Medication @relation(fields: [medicationId], references: [id])
-  pet          Pet        @relation(fields: [petId], references: [id], onDelete: Cascade)
+  id                       Int                    @id @default(autoincrement())
+  familyId                 Int
+  medicationId             Int
+  petId                    Int
+  medicationScheduleTimeId Int
+  scheduledDate            DateTime               @db.Date
+  createdAt                DateTime               @default(now())
+  updatedAt                DateTime               @updatedAt
+  family                   Family                 @relation(fields: [familyId], references: [id])
+  medication               Medication             @relation(fields: [medicationId], references: [id])
+  pet                      Pet                    @relation(fields: [petId], references: [id], onDelete: Restrict)
+  medicationScheduleTime   MedicationScheduleTime @relation(fields: [medicationScheduleTimeId], references: [id])
+
+  // 同じ薬・服薬予定時刻・日付の組み合わせで二重登録を防ぐ
+  @@unique([medicationId, medicationScheduleTimeId, scheduledDate])
 }

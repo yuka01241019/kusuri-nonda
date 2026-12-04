@@ -49,7 +49,8 @@ export const GET = async (
       );
     }
     const pet = await prisma.pet.findUnique({
-      where: { id: petId, userId: dbUser.id },
+      // 論理削除されていないペットのみ取得
+      where: { id: petId, userId: dbUser.id, deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -119,9 +120,9 @@ export const PUT = async (
         { status: 400 },
       );
     }
-    // ペットがログインユーザーのものか確認（PUT APIにリクエスト時）
+    // ログインユーザーが所有する未削除のペットか確認（PUT APIにリクエスト時）
     const pet = await prisma.pet.findFirst({
-      where: { id: petId, userId: dbUser.id },
+      where: { id: petId, userId: dbUser.id, deletedAt: null },
     });
     if (!pet) {
       return NextResponse.json(
@@ -130,7 +131,7 @@ export const PUT = async (
       );
     }
     const updatedPet = await prisma.pet.update({
-      where: { id: petId, userId: dbUser.id },
+      where: { id: petId, userId: dbUser.id, deletedAt: null },
       data: {
         name,
         species,
@@ -195,7 +196,7 @@ export const DELETE = async (
       );
     }
     const pet = await prisma.pet.findFirst({
-      where: { id: petId, userId: dbUser.id },
+      where: { id: petId, userId: dbUser.id, deletedAt: null },
     });
     if (!pet) {
       return NextResponse.json(
@@ -203,8 +204,9 @@ export const DELETE = async (
         { status: 404 },
       );
     }
-    await prisma.pet.delete({
-      where: { id: petId, userId: dbUser.id },
+    await prisma.pet.update({
+      where: { id: petId, userId: dbUser.id, deletedAt: null },
+      data: { deletedAt: new Date() },
     });
     return NextResponse.json<DeletePetResponse>(
       { message: "ペット情報を削除しました" },

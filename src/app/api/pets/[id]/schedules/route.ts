@@ -36,7 +36,7 @@ export const GET = async (
       );
     }
     const pet = await prisma.pet.findFirst({
-      where: { id: petId, userId: dbUser.id },
+      where: { id: petId, userId: dbUser.id, deletedAt: null },
     });
     if (!pet) {
       return NextResponse.json(
@@ -44,13 +44,22 @@ export const GET = async (
         { status: 404 },
       );
     }
+    // 現在日時を取得
+    const now = new Date();
     const schedules = await prisma.medicationSchedule.findMany({
-      where: { petId },
+      // effectiveFrom が現在日時以前・effectiveUntil が null または現在日時より後
+      where: {
+        petId,
+        effectiveFrom: { lte: now },
+        OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+        medicationScheduleLinks: { some: { medication: { deletedAt: null } } },
+      },
       select: {
         id: true,
         dayType: true,
         weekdays: true,
         medicationScheduleLinks: {
+          where: { medication: { deletedAt: null } },
           select: {
             medication: { select: { name: true, form: true, color: true } },
           },

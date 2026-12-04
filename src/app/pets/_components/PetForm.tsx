@@ -165,19 +165,6 @@ export const PetForm: React.FC<PetFormProps> = (props) => {
     try {
       await deletePet(props.pet.id);
       try {
-        // DBに登録済みの画像の存在確認
-        if (props.pet.imagePath) {
-          const { error } = await supabase.storage
-            .from("pet-imageurl")
-            .remove([props.pet.imagePath]);
-          if (error) {
-            console.error("画像の削除に失敗しました:", error);
-          }
-        }
-      } catch (error) {
-        console.error("画像の削除中に例外が発生しました:", error);
-      }
-      try {
         await mutate("/api/pets");
       } catch (error) {
         console.error(
@@ -292,7 +279,11 @@ export const PetForm: React.FC<PetFormProps> = (props) => {
                           {props.pet.name}を削除しますか？
                         </AlertDialog.Title>
                         <AlertDialog.Description className="mt-3 text-sm text-gray-500 leading-relaxed">
-                          関連する服薬スケジュールや服薬記録も削除されます。
+                          ペットを削除すると、今後の服薬予定は表示されなくなります。
+                          <br />
+                          過去の服薬予定や服薬記録は保持されます。
+                          <br />
+                          <br />
                           この操作は取り消せません。
                         </AlertDialog.Description>
                         <div className="mt-6 flex justify-center gap-4">

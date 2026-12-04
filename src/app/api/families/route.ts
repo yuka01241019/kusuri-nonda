@@ -63,6 +63,8 @@ export const GET = async (request: NextRequest) => {
   try {
     const families = await prisma.family.findMany({
       where: {
+        // 未削除の家族メンバーのみ取得
+        deletedAt: null,
         user: { supabaseUserId: data.user.id },
       },
       select: { id: true, name: true, color: true },

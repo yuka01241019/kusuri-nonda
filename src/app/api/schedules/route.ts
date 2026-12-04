@@ -20,7 +20,7 @@ export const POST = async (request: NextRequest) => {
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data?.user) {
     return NextResponse.json(
-      { message: "承認に失敗しました" },
+      { message: "認証に失敗しました" },
       { status: 401 },
     );
   }
@@ -46,7 +46,7 @@ export const POST = async (request: NextRequest) => {
     const { petId, medicationId, dayType, weekdays, times } = result.data;
     // 指定されたペットがログインユーザーのものか確認
     const pet = await prisma.pet.findFirst({
-      where: { id: petId, userId: dbUser.id },
+      where: { id: petId, userId: dbUser.id, deletedAt: null },
     });
     if (!pet) {
       return NextResponse.json(
@@ -56,7 +56,7 @@ export const POST = async (request: NextRequest) => {
     }
     // 指定された薬がログインユーザーのものか確認
     const medication = await prisma.medication.findFirst({
-      where: { id: medicationId, userId: dbUser.id },
+      where: { id: medicationId, userId: dbUser.id, deletedAt: null },
     });
     if (!medication) {
       return NextResponse.json(
@@ -73,6 +73,8 @@ export const POST = async (request: NextRequest) => {
         petId,
         dayType,
         weekdays,
+        effectiveFrom: new Date(),
+        effectiveUntil: null,
         medicationScheduleTimes: { create: scheduleTimes },
         medicationScheduleLinks: { create: { medicationId } },
       },
