@@ -256,7 +256,7 @@ export const PUT = async (
       );
     }
     // ユーザーが何も変更せずに「保存」ボタンを押した場合、DBの更新処理を実行しないようにするためのチェック
-    // 薬の変更有無チェック
+    // 薬の変更有無チェック（1つの服薬スケジュールに対して薬は1つという前提）
     const isMedicationChanged =
       schedule.medicationScheduleLinks[0].medicationId !== medicationId;
     // 服薬頻度の変更有無チェック
