@@ -1,27 +1,22 @@
 import { z } from "zod";
 import { DayType, Weekday } from "@prisma/client";
 
+// 配列内に重複する要素がないか判定する
+const isUnique = <T>(values: T[]) => new Set(values).size === values.length;
+
 // POSTとPUTで共通する4項目を定義する基本スキーマ
 export const baseMedicationScheduleSchema = z.object({
   // 安全な整数の範囲内にある、0より大きい数値だけ許可する
   medicationId: z.number().int().safe().positive(),
   // enumの値であること
   dayType: z.nativeEnum(DayType),
-  // 配列及び各要素が正しい曜日であること、重複防止
-  weekdays: z.array(z.nativeEnum(Weekday)).refine((weekdays) => {
-  // 元の配列から重複を取り除いたSetを定義
-    const uniqueWeekdays = new Set(weekdays);
-    return weekdays.length === uniqueWeekdays.size;
-  }),
-  // 時間選択が配列であること、各要素が HH:mm 形式の文字列であること、配列に1件以上の時間があること、重複防止
+  // 正しい曜日の配列であること、重複がないこと
+  weekdays: z.array(z.nativeEnum(Weekday)).refine(isUnique),
+  // HH:mm形式の時間の配列であること、1件以上あること、重複がないこと
   times: z
     .array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/))
     .min(1)
-    .refine((times) => {
-    // 元の配列から重複を取り除いたSetを定義
-      const uniqueTimes = new Set(times);
-      return times.length === uniqueTimes.size;
-    }),
+    .refine(isUnique),
 });
 
 // 服薬頻度に応じて、曜日の指定が正しいかチェックする共通関数
