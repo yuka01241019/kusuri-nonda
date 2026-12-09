@@ -5,6 +5,7 @@ import { supabase } from "@/utils/supabase";
 import { DayType, Weekday } from "@prisma/client";
 import { PostMedicationScheduleResponse } from "@/app/_types/schedule/schedule";
 import { createMedicationScheduleSchema } from "../../_schemas/schedule/scheduleSchema";
+import { hasOverlappingSchedule } from "@/utils/hasOverlappingSchedule";
 
 export type CreateMedicationScheduleRequest = {
   petId: number;
@@ -75,20 +76,14 @@ export const POST = async (request: NextRequest) => {
       },
       include: { medicationScheduleTimes: true },
     });
-    // 重複しているスケジュールが存在するか確認
-    const hasOverlappingSchedule = existingSchedules.some((schedule) => {
-      // 曜日の重複チェック
-      const hasOverlappingDays =
-        schedule.dayType === DayType.DAILY ||
-        dayType === DayType.DAILY ||
-        schedule.weekdays.some((day) => weekdays.includes(day));
-      // 時間の重複チェック
-      const hasOverlappingTimes = schedule.medicationScheduleTimes.some(
-        (scheduleTime) => times.includes(scheduleTime.time),
-      );
-      return hasOverlappingDays && hasOverlappingTimes;
-    });
-    if (hasOverlappingSchedule) {
+    // 既存の服薬スケジュールとの重複チェック
+    const isOverlapping = hasOverlappingSchedule(
+      existingSchedules,
+      dayType,
+      weekdays,
+      times,
+    );
+    if (isOverlapping) {
       return NextResponse.json(
         { message: "服薬スケジュールが重複しています" },
         { status: 409 },
