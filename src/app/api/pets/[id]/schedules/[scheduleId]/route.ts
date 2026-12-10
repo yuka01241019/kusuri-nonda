@@ -9,6 +9,7 @@ import { supabase } from "@/utils/supabase";
 import { NextRequest, NextResponse } from "next/server";
 import { updateMedicationScheduleSchema } from "@/app/_schemas/schedule/scheduleSchema";
 import { DayType, Weekday } from "@prisma/client";
+import { hasOverlappingSchedule } from "@/utils/hasOverlappingSchedule";
 
 export type UpdateMedicationScheduleRequest = {
   medicationId: number;
@@ -223,6 +224,7 @@ export const PUT = async (
     const { medicationId, dayType, weekdays, times } = result.data;
     // 現在日時を取得
     const now = new Date();
+    // 編集前の薬と服薬時間を取得
     const schedule = await prisma.medicationSchedule.findFirst({
       where: {
         id: scheduleId,
@@ -231,6 +233,10 @@ export const PUT = async (
         OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
         medicationScheduleLinks: { some: { medication: { deletedAt: null } } },
         pet: { userId: dbUser.id, deletedAt: null },
+      },
+      include: {
+        medicationScheduleLinks: true,
+        medicationScheduleTimes: true,
       },
     });
     if (!schedule) {
@@ -247,6 +253,57 @@ export const PUT = async (
       return NextResponse.json(
         { message: "薬が見つかりません" },
         { status: 404 },
+      );
+    }
+    // ユーザーが何も変更せずに「保存」ボタンを押した場合、DBの更新処理を実行しないようにするためのチェック
+    // 薬の変更有無チェック（1つの服薬スケジュールに対して薬は1つという前提）
+    const isMedicationChanged =
+      schedule.medicationScheduleLinks[0].medicationId !== medicationId;
+    // 服薬頻度の変更有無チェック
+    const isDayTypeChanged = schedule.dayType !== dayType;
+    // 曜日の変更有無チェック(曜日の個数が異なるか・編集前の曜日の中に、編集後の曜日に含まれていない曜日があるか)
+    const isWeekdaysChanged =
+      schedule.weekdays.length !== weekdays.length ||
+      schedule.weekdays.some((day) => !weekdays.includes(day));
+    // 時間の比較処理
+    const isTimesChanged =
+      schedule.medicationScheduleTimes.length !== times.length ||
+      schedule.medicationScheduleTimes.some(
+        (scheduleTime) => !times.includes(scheduleTime.time),
+      );
+    // 4つの判定結果をまとめる
+    const hasChanges =
+      isMedicationChanged ||
+      isDayTypeChanged ||
+      isWeekdaysChanged ||
+      isTimesChanged;
+    if (!hasChanges) {
+      return NextResponse.json<PutMedicationScheduleResponse>(
+        { message: "服薬スケジュールに変更はありません" },
+        { status: 200 },
+      );
+    }
+    // 同じペット・薬の既存スケジュールを取得（編集対象自身は除外）
+    const existingSchedules = await prisma.medicationSchedule.findMany({
+      where: {
+        petId,
+        OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+        medicationScheduleLinks: { some: { medicationId } },
+        id: { not: scheduleId },
+      },
+      include: { medicationScheduleTimes: true },
+    });
+    // 既存の服薬スケジュールとの重複チェック
+    const isOverlapping = hasOverlappingSchedule(
+      existingSchedules,
+      dayType,
+      weekdays,
+      times,
+    );
+    if (isOverlapping) {
+      return NextResponse.json(
+        { message: "服薬スケジュールが重複しています" },
+        { status: 409 },
       );
     }
     await prisma.$transaction(async (tx) => {
