@@ -186,6 +186,15 @@ export const GET = async (request: NextRequest) => {
           }
         }
       }
+      // 服薬予定を服薬時間の昇順に並び替える
+      schedules.sort((a, b) => a.time.localeCompare(b.time));
+      // ペット情報と服薬予定をまとめてダッシュボード用の配列に追加
+      dashboardPets.push({
+        id: pet.id,
+        name: pet.name,
+        imagePath: pet.imagePath,
+        schedules: schedules,
+      });
     }
   } catch (error) {
     return handleApiError(error);
