@@ -159,6 +159,10 @@ export const GET = async (request: NextRequest) => {
             ) {
               continue;
             }
+            // 対象の薬に紐づく服薬記録を取得
+            const medicationRecord = time.medicationRecords.find(
+              (record) => record.medicationId === link.medication.id,
+            );
           }
         }
       }
