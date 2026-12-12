@@ -4,6 +4,10 @@ import { handleApiError } from "@/utils/handleApiError";
 import { supabase } from "@/utils/supabase";
 import { dayjs } from "@/app/_lib/dayjs";
 import { DayType, Weekday } from "@prisma/client";
+import {
+  DashboardPet,
+  DashboardSchedule,
+} from "@/app/_types/dashboard/dashboard";
 
 export const GET = async (request: NextRequest) => {
   // クエリパラメータを取得
@@ -130,8 +134,12 @@ export const GET = async (request: NextRequest) => {
         },
       },
     });
+    // 複数のペットの情報を格納する
+    const dashboardPets: DashboardPet[] = [];
     // ペットごとの服薬スケジュールと服薬時間を取得
     for (const pet of pets) {
+      // 複数のスケジュールの情報を格納する
+      const schedules: DashboardSchedule[] = [];
       for (const schedule of pet.medicationSchedules) {
         for (const time of schedule.medicationScheduleTimes) {
           // 指定日と服薬時間を組み合わせてDate型に変換
@@ -163,14 +171,22 @@ export const GET = async (request: NextRequest) => {
             const medicationRecord = time.medicationRecords.find(
               (record) => record.medicationId === link.medication.id,
             );
+            // 服薬予定をレスポンス型に整形して配列に追加
+            schedules.push({
+              medicationScheduleTimeId: time.id,
+              medicationId: link.medication.id,
+              time: time.time,
+              name: link.medication.name,
+              form: link.medication.form,
+              color: link.medication.color,
+              medicationRecord: medicationRecord
+                ? { id: medicationRecord.id, family: medicationRecord.family }
+                : null,
+            });
           }
         }
       }
     }
-
-    // const families = await prisma.medicationRecord.findMany({
-    //   where: {familyId:true},
-    // });
   } catch (error) {
     return handleApiError(error);
   }
