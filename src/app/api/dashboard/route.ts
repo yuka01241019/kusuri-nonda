@@ -66,7 +66,11 @@ export const GET = async (request: NextRequest) => {
         OR: [{ deletedAt: null }, { deletedAt: { gt: startOfDay } }],
         createdAt: { lt: endOfDay },
       },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        imagePath: true,
+        deletedAt: true,
         medicationSchedules: {
           where: {
             effectiveFrom: { lt: endOfDay },
@@ -85,22 +89,40 @@ export const GET = async (request: NextRequest) => {
               },
             ],
           },
-          include: {
+          select: {
+            effectiveFrom: true,
+            effectiveUntil: true,
             medicationScheduleLinks: {
               where: {
                 medication: {
                   OR: [{ deletedAt: null }, { deletedAt: { gt: startOfDay } }],
                 },
               },
-              include: { medication: true },
+              select: {
+                medication: {
+                  select: {
+                    id: true,
+                    name: true,
+                    form: true,
+                    color: true,
+                    deletedAt: true,
+                  },
+                },
+              },
             },
             medicationScheduleTimes: {
-              include: {
+              select: {
+                id: true,
+                time: true,
                 medicationRecords: {
                   where: {
                     scheduledDate: scheduledDate,
                   },
-                  include: { family: true },
+                  select: {
+                    id: true,
+                    medicationId: true,
+                    family: { select: { id: true, name: true, color: true } },
+                  },
                 },
               },
             },
