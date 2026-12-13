@@ -3,10 +3,11 @@ import { prisma } from "@/app/_lib/prisma";
 import { handleApiError } from "@/utils/handleApiError";
 import { supabase } from "@/utils/supabase";
 import { dayjs } from "@/app/_lib/dayjs";
-import { DayType, Weekday } from "@prisma/client";
+import { Weekday } from "@prisma/client";
 import {
   DashboardPet,
   DashboardSchedule,
+  GetDashboardResponse,
 } from "@/app/_types/dashboard/dashboard";
 
 export const GET = async (request: NextRequest) => {
@@ -196,6 +197,10 @@ export const GET = async (request: NextRequest) => {
         schedules: schedules,
       });
     }
+    return NextResponse.json<GetDashboardResponse>(
+      { date: date, pets: dashboardPets },
+      { status: 200 },
+    );
   } catch (error) {
     return handleApiError(error);
   }
