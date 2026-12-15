@@ -5,6 +5,7 @@ import { supabase } from "@/utils/supabase";
 import { medicationRecordSchema } from "@/app/_schemas/record/medicationRecordSchema";
 import { dayjs } from "@/app/_lib/dayjs";
 import { Weekday } from "@prisma/client";
+import { PostMedicationRecordResponse } from "@/app/_types/record/record";
 
 export type CreateMedicationRecordRequest = {
   familyId: number;
@@ -164,6 +165,41 @@ export const POST = async (request: NextRequest) => {
         { status: 400 },
       );
     }
+    // 服薬予定日をDBの検索・登録に使用するDate型に変換
+    const recordDate = dayjs.utc(scheduledDate).toDate();
+    // 同じ服薬予定に対する服薬記録が存在するか確認
+    const existingRecord = await prisma.medicationRecord.findFirst({
+      where: {
+        medicationId,
+        medicationScheduleTimeId,
+        scheduledDate: recordDate,
+      },
+      select: { id: true },
+    });
+    // すでに服薬記録が登録されている場合はエラー
+    if (existingRecord) {
+      return NextResponse.json(
+        { message: "すでに服薬記録が登録されています" },
+        { status: 400 },
+      );
+    }
+    // 服薬記録を登録
+    const medicationRecord = await prisma.medicationRecord.create({
+      data: {
+        familyId,
+        medicationId,
+        petId,
+        medicationScheduleTimeId,
+        scheduledDate: recordDate,
+      },
+      select: {
+        id: true,
+        family: { select: { id: true, name: true, color: true } },
+      },
+    });
+    return NextResponse.json<PostMedicationRecordResponse>(medicationRecord, {
+      status: 200,
+    });
   } catch (error) {
     return handleApiError(error);
   }
