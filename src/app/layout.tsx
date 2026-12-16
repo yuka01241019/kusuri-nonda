@@ -5,7 +5,7 @@ import { Toaster } from "react-hot-toast";
 
 const mPlus1p = M_PLUS_1p({
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "700"],
   display: "swap",
 });
 
