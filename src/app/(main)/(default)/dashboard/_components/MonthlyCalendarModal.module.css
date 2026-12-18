@@ -1,0 +1,96 @@
+.calendar {
+  border: none;
+  font-family: inherit;
+  color: inherit;
+  width: 100%;
+}
+
+.calendar :global(.react-datepicker__month-container) {
+  width: 100%;
+}
+
+.calendar :global(.react-datepicker__header) {
+  @apply bg-darkPink;
+  border-bottom: none;
+  border-radius: 8px;
+}
+
+.calendar :global(.react-datepicker__day-name),
+.calendar :global(.react-datepicker__day) {
+  width: 36px;
+  line-height: 36px;
+  margin: 2px;
+}
+
+.calendar :global(.react-datepicker__day--selected) {
+  @apply bg-darkPink text-textMain;
+  border-radius: 50%;
+  font-weight: 500;
+}
+
+.calendar :global(.react-datepicker__day--keyboard-selected) {
+  @apply bg-lightPink text-textMain;
+  border-radius: 50%;
+}
+
+/* 未選択かつ選択可能な日付のホバー時 */
+.calendar
+  :global(.react-datepicker__day):not(
+    :global(.react-datepicker__day--disabled)
+  ):not(:global(.react-datepicker__day--selected)):hover {
+  @apply bg-lightPink;
+  border-radius: 50%;
+}
+
+/* 選択中の日付のホバー時 */
+.calendar :global(.react-datepicker__day--selected):hover {
+  @apply bg-darkPink;
+  border-radius: 50%;
+}
+
+/* 矢印の通常時の色 */
+.calendar :global(.react-datepicker__navigation-icon)::before {
+  @apply border-textMain;
+}
+
+/* 矢印のホバー時の色 */
+.calendar
+  :global(.react-datepicker__navigation):hover
+  :global(.react-datepicker__navigation-icon)::before {
+  @apply border-gray-500;
+}
+
+/* 矢印の上下の位置 */
+.calendar :global(.react-datepicker__navigation) {
+  top: 8px;
+}
+
+.calendar :global(.react-datepicker__current-month),
+.calendar :global(.react-datepicker__day-name),
+.calendar :global(.react-datepicker__day) {
+  @apply text-textMain;
+}
+
+/* 日曜日の曜日名 */
+.calendar :global(.react-datepicker__day-name):first-child {
+  @apply text-red-500;
+}
+
+/* 土曜日の曜日名 */
+.calendar :global(.react-datepicker__day-name):last-child {
+  @apply text-blue-500;
+}
+
+/* 日曜日の日付 */
+.calendar
+  :global(.react-datepicker__week)
+  :global(.react-datepicker__day):first-child {
+  @apply text-red-500;
+}
+
+/* 土曜日の日付 */
+.calendar
+  :global(.react-datepicker__week)
+  :global(.react-datepicker__day):last-child {
+  @apply text-blue-500;
+}
