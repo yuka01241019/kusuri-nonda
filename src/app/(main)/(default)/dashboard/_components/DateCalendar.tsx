@@ -4,22 +4,33 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import { dayjs } from "@/app/_lib/dayjs";
 import CalendarIcon from "@assets/icons/dashboard/calendar.svg";
+import { useState } from "react";
+import { MonthlyCalendarModal } from "./MonthlyCalendarModal";
+import type { Dayjs } from "dayjs";
 
 type DateCalendarProps = {
   selectedDate: string;
   onDateChange: (date: string) => void;
+  minDate: Dayjs;
+  maxDate: Dayjs;
 };
 
 export const DateCalendar: React.FC<DateCalendarProps> = ({
   selectedDate,
   onDateChange,
+  minDate,
+  maxDate,
 }) => {
-  // 本日の日付に変換
-  const today = dayjs().tz();
-  // 配列を生成する
-  const dates = Array.from({ length: 15 }, (_, index) =>
-    today.add(index - 7, "day"),
+  // 月間カレンダー開閉管理
+  const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(false);
+  // アカウント登録日から本日の10日後までの日付配列を生成
+  const totalDays = maxDate.diff(minDate, "day") + 1;
+  // 日付配列を生成する
+  const dates = Array.from({ length: totalDays }, (_, index) =>
+    minDate.add(index, "day"),
   );
+  // 選択中の日付に対応するSwiperの初期表示位置を取得
+  const initialIndex = dayjs.tz(selectedDate).diff(minDate, "day");
   // 一週間分の曜日の配列を定義
   const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
   // 選択中の日付から表示用の月を取得
@@ -32,6 +43,9 @@ export const DateCalendar: React.FC<DateCalendarProps> = ({
           type="button"
           className="col-start-7 justify-self-center"
           aria-label="カレンダーを開く"
+          onClick={() => {
+            setIsCalendarOpen(true);
+          }}
         >
           <CalendarIcon />
         </button>
@@ -39,7 +53,7 @@ export const DateCalendar: React.FC<DateCalendarProps> = ({
       <Swiper
         slidesPerView={7}
         centeredSlides={true}
-        initialSlide={7}
+        initialSlide={initialIndex}
         slideToClickedSlide={true}
         onSlideChange={(swiper) => {
           const index = swiper.activeIndex;
@@ -77,6 +91,12 @@ export const DateCalendar: React.FC<DateCalendarProps> = ({
           );
         })}
       </Swiper>
+      <MonthlyCalendarModal
+        isOpen={isCalendarOpen}
+        onClose={() => setIsCalendarOpen(false)}
+        selectedDate={selectedDate}
+        onDateChange={onDateChange}
+      />
     </div>
   );
 };
