@@ -7,6 +7,7 @@ import CalendarIcon from "@assets/icons/dashboard/calendar.svg";
 import { useState } from "react";
 import { MonthlyCalendarModal } from "./MonthlyCalendarModal";
 import type { Dayjs } from "dayjs";
+import { Virtual } from "swiper/modules";
 
 type DateCalendarProps = {
   selectedDate: string;
@@ -55,15 +56,19 @@ export const DateCalendar: React.FC<DateCalendarProps> = ({
         centeredSlides={true}
         initialSlide={initialIndex}
         slideToClickedSlide={true}
+        // Virtualモジュールを読み込む
+        modules={[Virtual]}
+        // 仮想スライド機能を有効にする
+        virtual={true}
         onSlideChange={(swiper) => {
           const index = swiper.activeIndex;
           const date = dates[index].format("YYYY-MM-DD");
           onDateChange(date);
         }}
       >
-        {dates.map((date) => {
+        {dates.map((date, index) => {
           return (
-            <SwiperSlide key={date.format("YYYY-MM-DD")}>
+            <SwiperSlide key={date.format("YYYY-MM-DD")} virtualIndex={index}>
               <div className="text-small flex flex-col gap-1 pb-1 items-center">
                 <div
                   className={
