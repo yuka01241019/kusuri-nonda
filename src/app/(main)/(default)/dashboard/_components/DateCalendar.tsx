@@ -45,7 +45,7 @@ export const DateCalendar: React.FC<DateCalendarProps> = ({
     swiperRef.current?.slideTo(index);
   };
   return (
-    <div className=" text-textMain bg-darkPink font-medium">
+    <div className=" text-textMain bg-darkPink font-medium sticky top-[80px] z-40">
       <div className="grid grid-cols-7 items-center mb-2">
         <div className="col-start-6 justify-self-center">{selectedMonth}</div>
         <button
