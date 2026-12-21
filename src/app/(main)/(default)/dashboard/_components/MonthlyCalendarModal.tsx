@@ -5,7 +5,8 @@ import DatePicker, { registerLocale } from "react-datepicker";
 import { ja } from "date-fns/locale";
 import "react-datepicker/dist/react-datepicker.css";
 import { dayjs } from "@/app/_lib/dayjs";
-import styles from "./MonthlyCalendarModal.module.css"
+import styles from "./MonthlyCalendarModal.module.css";
+import type { Dayjs } from "dayjs";
 
 registerLocale("ja", ja);
 
@@ -14,6 +15,8 @@ type MonthlyCalendarModalProps = {
   onClose: () => void;
   selectedDate: string;
   onDateChange: (date: string) => void;
+  minDate: Dayjs;
+  maxDate: Dayjs;
 };
 
 export const MonthlyCalendarModal: React.FC<MonthlyCalendarModalProps> = ({
@@ -21,6 +24,8 @@ export const MonthlyCalendarModal: React.FC<MonthlyCalendarModalProps> = ({
   onClose,
   selectedDate,
   onDateChange,
+  minDate,
+  maxDate,
 }) => {
   return (
     <Dialog.Root
@@ -42,7 +47,9 @@ export const MonthlyCalendarModal: React.FC<MonthlyCalendarModalProps> = ({
           >
             ×
           </Dialog.Close>
-          <Dialog.Title className="text-textMain text-heading1 font-bold mb-4">日付を選択</Dialog.Title>
+          <Dialog.Title className="text-textMain text-heading1 font-bold mb-4">
+            日付を選択
+          </Dialog.Title>
           <DatePicker
             locale={"ja"}
             dateFormatCalendar="yyyy年M月"
@@ -52,6 +59,8 @@ export const MonthlyCalendarModal: React.FC<MonthlyCalendarModalProps> = ({
             onChange={(date) => {
               console.log(date, "変更後の日付");
             }}
+            minDate={dayjs(minDate.format("YYYY-MM-DD")).toDate()}
+            maxDate={dayjs(maxDate.format("YYYY-MM-DD")).toDate()}
           />
         </Dialog.Content>
       </Dialog.Portal>

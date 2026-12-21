@@ -101,6 +101,8 @@ export const DateCalendar: React.FC<DateCalendarProps> = ({
         onClose={() => setIsCalendarOpen(false)}
         selectedDate={selectedDate}
         onDateChange={onDateChange}
+        minDate={minDate}
+        maxDate={maxDate}
       />
     </div>
   );
