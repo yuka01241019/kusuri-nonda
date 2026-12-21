@@ -57,8 +57,11 @@ export const MonthlyCalendarModal: React.FC<MonthlyCalendarModalProps> = ({
             calendarClassName={styles.calendar}
             selected={dayjs(selectedDate).toDate()}
             onChange={(date) => {
-              console.log(date, "変更後の日付");
+              if (!date) return;
+              const formattedDate = dayjs(date).format("YYYY-MM-DD");
+              onDateChange(formattedDate);
             }}
+            onSelect={onClose}
             minDate={dayjs(minDate.format("YYYY-MM-DD")).toDate()}
             maxDate={dayjs(maxDate.format("YYYY-MM-DD")).toDate()}
           />

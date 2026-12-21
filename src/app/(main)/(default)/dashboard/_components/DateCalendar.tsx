@@ -4,10 +4,11 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import { dayjs } from "@/app/_lib/dayjs";
 import CalendarIcon from "@assets/icons/dashboard/calendar.svg";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { MonthlyCalendarModal } from "./MonthlyCalendarModal";
 import type { Dayjs } from "dayjs";
 import { Virtual } from "swiper/modules";
+import type { Swiper as SwiperType } from "swiper";
 
 type DateCalendarProps = {
   selectedDate: string;
@@ -24,6 +25,8 @@ export const DateCalendar: React.FC<DateCalendarProps> = ({
 }) => {
   // 月間カレンダー開閉管理
   const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(false);
+  // Swiperのインスタンスを保持
+  const swiperRef = useRef<SwiperType | null>(null);
   // アカウント登録日から本日の10日後までの日付配列を生成
   const totalDays = maxDate.diff(minDate, "day") + 1;
   // 日付配列を生成する
@@ -36,6 +39,11 @@ export const DateCalendar: React.FC<DateCalendarProps> = ({
   const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
   // 選択中の日付から表示用の月を取得
   const selectedMonth = dayjs.tz(selectedDate).format("M月");
+  // 月間カレンダー日付変更用　Swiperを指定の日付まで移動させる
+  const handleMonthlyDateChange = (date: string) => {
+    const index = dayjs.tz(date).diff(minDate, "day");
+    swiperRef.current?.slideTo(index);
+  };
   return (
     <div className=" text-textMain bg-darkPink font-medium">
       <div className="grid grid-cols-7 items-center mb-2">
@@ -60,10 +68,14 @@ export const DateCalendar: React.FC<DateCalendarProps> = ({
         modules={[Virtual]}
         // 仮想スライド機能を有効にする
         virtual={true}
+        // Dashboardの選択中の日付を更新する
         onSlideChange={(swiper) => {
           const index = swiper.activeIndex;
           const date = dates[index].format("YYYY-MM-DD");
           onDateChange(date);
+        }}
+        onSwiper={(swiper) => {
+          swiperRef.current = swiper;
         }}
       >
         {dates.map((date, index) => {
@@ -100,7 +112,7 @@ export const DateCalendar: React.FC<DateCalendarProps> = ({
         isOpen={isCalendarOpen}
         onClose={() => setIsCalendarOpen(false)}
         selectedDate={selectedDate}
-        onDateChange={onDateChange}
+        onDateChange={handleMonthlyDateChange}
         minDate={minDate}
         maxDate={maxDate}
       />
