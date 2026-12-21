@@ -94,3 +94,11 @@
   :global(.react-datepicker__day):last-child {
   @apply text-blue-500;
 }
+
+/* 選択不可の日付 */
+.calendar
+  :global(.react-datepicker__week)
+  :global(.react-datepicker__day):global(.react-datepicker__day--disabled) {
+  @apply text-gray-300;
+  cursor: default;
+}
