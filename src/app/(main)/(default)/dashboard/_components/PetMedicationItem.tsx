@@ -8,10 +8,13 @@ import { MedicationCheckItem } from "./MedicationCheckItem";
 
 type PetMedicationItemProps = {
   pet: DashboardPet;
+  // 何月何日の服薬記録を登録するか(記録用)
+  selectedDate: string;
 };
 
 export const PetMedicationItem: React.FC<PetMedicationItemProps> = ({
   pet,
+  selectedDate,
 }) => {
   // 画像URLを取得
   const imageUrl = useStorageImage("pet-imageurl", pet.imagePath);
@@ -46,6 +49,8 @@ export const PetMedicationItem: React.FC<PetMedicationItemProps> = ({
               key={`${schedule.medicationScheduleTimeId}-${schedule.medicationId}`}
               schedule={schedule}
               showBorder={showBorder}
+              selectedDate={selectedDate}
+              petId={pet.id}
             />
           );
         })}
