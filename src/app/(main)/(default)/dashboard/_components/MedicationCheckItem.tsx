@@ -14,6 +14,7 @@ type MedicationCheckItemProps = {
   showBorder: boolean;
   selectedDate: string;
   petId: number;
+  onSuccess: () => void;
 };
 
 export const MedicationCheckItem: React.FC<MedicationCheckItemProps> = ({
@@ -21,6 +22,7 @@ export const MedicationCheckItem: React.FC<MedicationCheckItemProps> = ({
   showBorder,
   selectedDate,
   petId,
+  onSuccess,
 }) => {
   // 家族選択ポップオーバーの開閉状態を管理
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
@@ -73,6 +75,7 @@ export const MedicationCheckItem: React.FC<MedicationCheckItemProps> = ({
                 selectedDate={selectedDate}
                 petId={petId}
                 schedule={schedule}
+                onSuccess={onSuccess}
               />
             )}
           </Popover.Root>

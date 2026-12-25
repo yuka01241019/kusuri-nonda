@@ -15,6 +15,7 @@ type FamilySelectPopoverProps = {
   selectedDate: string;
   petId: number;
   schedule: DashboardSchedule;
+  onSuccess: () => void;
 };
 
 export const FamilySelectPopover: React.FC<FamilySelectPopoverProps> = ({
@@ -22,17 +23,26 @@ export const FamilySelectPopover: React.FC<FamilySelectPopoverProps> = ({
   selectedDate,
   petId,
   schedule,
+  onSuccess,
 }) => {
   // 選択した家族メンバーのIDを管理
   const [selectedFamilyId, setSelectedFamilyId] = useState("");
+  // 服薬記録の登録処理中かどうかを管理
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { data, isLoading, error } =
     useFetch<GetFamiliesResponse>(`/api/families/`);
   // ラジオボタンとラベルを紐付ける際のIDの重複を防ぐ
   const radioGroupId = useId();
-  // 服薬記録を登録処理(OKボタンから直接呼び出す)
+  // 服薬記録の登録処理（OKボタンから直接呼び出す）
   const handlePost = async () => {
-    // 家族が未選択、または服薬記録が登録済みの場合は処理を終了する
-    if (selectedFamilyId === "" || schedule.medicationRecord !== null) return;
+    // 家族が未選択、服薬記録が登録済み、または登録処理中の場合は処理を終了する
+    if (
+      selectedFamilyId === "" ||
+      schedule.medicationRecord !== null ||
+      isSubmitting
+    )
+      return;
+    setIsSubmitting(true);
     const toastId = toast.loading("登録中です…");
     try {
       await createMedicationRecord({
@@ -42,15 +52,22 @@ export const FamilySelectPopover: React.FC<FamilySelectPopoverProps> = ({
         scheduledDate: selectedDate,
         medicationScheduleTimeId: schedule.medicationScheduleTimeId,
       });
+
       toast.success("服薬記録を登録しました！", {
         id: toastId,
       });
+      // ダッシュボード情報を再取得する
+      onSuccess();
+      // ポップオーバーを閉じる
+      onClose();
     } catch (error) {
       if (error instanceof Error) {
         toast.error(error.message, { id: toastId });
       } else {
         toast.error("予期せぬエラーが発生しました", { id: toastId });
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
   return (
@@ -115,11 +132,12 @@ export const FamilySelectPopover: React.FC<FamilySelectPopoverProps> = ({
                 </div>
               ))}
             </RadioGroup.Root>
-            {/* 家族が未選択の場合は押せないようにする */}
+            {/* 家族が未選択、または登録処理中の場合は押せないようにする */}
             <button
               type="button"
-              disabled={selectedFamilyId === ""}
+              disabled={selectedFamilyId === "" || isSubmitting}
               className="w-full rounded-full py-1 font-medium text-white bg-submitBtn disabled:bg-gray-300 disabled:cursor-not-allowed"
+              onClick={handlePost}
             >
               OK
             </button>
