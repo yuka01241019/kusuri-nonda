@@ -10,6 +10,7 @@ import { createMedicationRecord } from "../_lib/createMedicationRecord";
 import { DashboardSchedule } from "@/app/_types/dashboard/dashboard";
 import toast from "react-hot-toast";
 import BackIcon from "@assets/icons/dashboard/back.svg";
+import { deleteMedicationRecord } from "../_lib/deleteMedicationRecord";
 
 type FamilySelectPopoverProps = {
   onClose: () => void;
@@ -28,7 +29,7 @@ export const FamilySelectPopover: React.FC<FamilySelectPopoverProps> = ({
 }) => {
   // 選択した家族メンバーのIDを管理
   const [selectedFamilyId, setSelectedFamilyId] = useState("");
-  // 服薬記録の登録処理中かどうかを管理
+  // 服薬記録の登録・削除処理中かどうかを管理
   const [isSubmitting, setIsSubmitting] = useState(false);
   // 服薬記録の取り消し確認ダイアログの開閉状態を管理
   const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
@@ -74,6 +75,32 @@ export const FamilySelectPopover: React.FC<FamilySelectPopoverProps> = ({
   };
   // 服薬記録が存在する場合は服薬済みと判定する
   const isChecked = schedule.medicationRecord !== null;
+  const handleDelete = async () => {
+    // 削除対象の服薬記録が存在しない、処理中の場合は二重実行を防ぐために終了する
+    if (schedule.medicationRecord === null || isSubmitting) return;
+    setIsSubmitting(true);
+    const toastId = toast.loading("取り消し中です…");
+    try {
+      await deleteMedicationRecord(schedule.medicationRecord.id);
+      toast.success("服薬記録を取り消しました！", {
+        id: toastId,
+      });
+      // ダッシュボード情報を再取得する
+      onSuccess();
+      // 確認ダイアログを閉じる
+      setIsAlertDialogOpen(false);
+      // ポップオーバーを閉じる
+      onClose();
+    } catch (error) {
+      if (error instanceof Error) {
+        toast.error(error.message, { id: toastId });
+      } else {
+        toast.error("予期せぬエラーが発生しました", { id: toastId });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   return (
     <>
       <Popover.Portal>
@@ -173,18 +200,33 @@ export const FamilySelectPopover: React.FC<FamilySelectPopoverProps> = ({
       >
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-[80] bg-black/20" />
-          <AlertDialog.Content className="text-small fixed left-1/2 top-1/2 z-[90] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-6 shadow-lg">
+          <AlertDialog.Content
+            // Escキーによる閉じる操作を防ぐ
+            onEscapeKeyDown={(e) => {
+              if (isSubmitting) {
+                e.preventDefault();
+              }
+            }}
+            className="text-small fixed left-1/2 top-1/2 z-[90] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-6 shadow-lg"
+          >
             <AlertDialog.Title>服薬記録を取り消しますか？</AlertDialog.Title>
             <AlertDialog.Description className="mt-3 text-center">
               登録した服薬記録が削除され、未服薬の状態に戻ります。
             </AlertDialog.Description>
             <div className="mt-6 flex justify-center gap-4">
-              <AlertDialog.Cancel className="rounded-lg bg-gray-200 px-4 py-2 hover:opacity-80">
+              <AlertDialog.Cancel
+                disabled={isSubmitting}
+                className="rounded-lg bg-gray-200 px-4 py-2 hover:opacity-80 disabled:bg-gray-300 disabled:cursor-not-allowed"
+              >
                 キャンセル
               </AlertDialog.Cancel>
               <AlertDialog.Action
-                // onClick={}
-                className="rounded-lg bg-red-400 px-4 py-2 text-white hover:opacity-80"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleDelete();
+                }}
+                disabled={isSubmitting}
+                className="rounded-lg bg-red-400 px-4 py-2 text-white hover:opacity-80 disabled:bg-gray-300 disabled:cursor-not-allowed"
               >
                 取り消す
               </AlertDialog.Action>
