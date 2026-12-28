@@ -11,6 +11,7 @@ export type DashboardPet = {
   id: number;
   name: string;
   imagePath: string | null;
+  hasSchedules: boolean;
   schedules: DashboardSchedule[];
 };
 

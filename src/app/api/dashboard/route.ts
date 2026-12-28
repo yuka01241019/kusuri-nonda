@@ -76,6 +76,31 @@ export const GET = async (request: NextRequest) => {
         name: true,
         imagePath: true,
         deletedAt: true,
+        // 曜日に関係なく、指定日に有効な服薬スケジュールの件数を取得
+        _count: {
+          select: {
+            medicationSchedules: {
+              where: {
+                effectiveFrom: { lt: endOfDay },
+                OR: [
+                  { effectiveUntil: null },
+                  { effectiveUntil: { gt: startOfDay } },
+                ],
+                // 指定日に削除されていない薬が1件以上紐づいていること
+                medicationScheduleLinks: {
+                  some: {
+                    medication: {
+                      OR: [
+                        { deletedAt: null },
+                        { deletedAt: { gt: startOfDay } },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
         medicationSchedules: {
           where: {
             effectiveFrom: { lt: endOfDay },
@@ -194,6 +219,8 @@ export const GET = async (request: NextRequest) => {
         id: pet.id,
         name: pet.name,
         imagePath: pet.imagePath,
+        // 指定日に有効な服薬スケジュールが存在するか判定
+        hasSchedules: pet._count.medicationSchedules > 0,
         schedules: schedules,
       });
     }
