@@ -8,6 +8,8 @@ import { GetUserResponse } from "@/app/_types/user/CreateUser";
 import { GetDashboardResponse } from "@/app/_types/dashboard/dashboard";
 import { LoadingSpinner } from "@/app/_components/LoadingSpinner";
 import { PetMedicationItem } from "./PetMedicationItem";
+import { EmptyState } from "@/app/_components/EmptyState";
+import PawIcon from "@assets/icons/paw.svg";
 
 export const Dashboard: React.FC = () => {
   // 本日の日付を日本時間で取得
@@ -29,7 +31,6 @@ export const Dashboard: React.FC = () => {
     error: dashboardError,
     mutate: mutateDashboard,
   } = useFetch<GetDashboardResponse>(`/api/dashboard?date=${selectedDate}`);
-  console.log(dashboardData);
   if (isUserLoading) {
     return <LoadingSpinner />;
   }
@@ -57,6 +58,14 @@ export const Dashboard: React.FC = () => {
         <p>服薬情報の取得に失敗しました。</p>
       ) : !dashboardData ? (
         <p>服薬情報が見つかりません。</p>
+      ) : dashboardData.pets.length === 0 ? (
+        <EmptyState
+          icon={<PawIcon />}
+          title="まだペットが登録されていません。"
+          description="ペットを登録して服薬管理を始めましょう。"
+          buttonText="ペットを登録"
+          href="/pets/new"
+        />
       ) : (
         <div className="w-full flex flex-col items-center gap-6 py-10 text-textMain text-small">
           {dashboardData.pets.map((pet) => {
