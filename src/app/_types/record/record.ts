@@ -9,3 +9,8 @@ export type PostMedicationRecordResponse = {
     color: string;
   };
 };
+
+// DELETEのレスポンス
+export type DeleteMedicationRecordResponse = {
+  message: string;
+};
