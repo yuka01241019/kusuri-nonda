@@ -75,6 +75,16 @@ export const FamilySelectPopover: React.FC<FamilySelectPopoverProps> = ({
   };
   // 服薬記録が存在する場合は服薬済みと判定する
   const isChecked = schedule.medicationRecord !== null;
+  // 現在登録されている家族メンバー一覧
+  const families = data?.families ?? [];
+  // 服薬記録に登録されている担当家族メンバー
+  const recordedFamily = schedule.medicationRecord?.family;
+  // 服薬記録の担当家族が現在の家族一覧に存在しない場合は、表示用の配列に追加する
+  const displayFamilies =
+    recordedFamily &&
+    !families.some((family) => family.id === recordedFamily.id)
+      ? [...families, recordedFamily]
+      : families;
   const handleDelete = async () => {
     // 削除対象の服薬記録が存在しない、処理中の場合は二重実行を防ぐために終了する
     if (schedule.medicationRecord === null || isSubmitting) return;
@@ -117,14 +127,15 @@ export const FamilySelectPopover: React.FC<FamilySelectPopoverProps> = ({
           >
             ×
           </Popover.Close>
-          {data && data.families.length > 0 && (
+          {displayFamilies.length > 0 && (
             <div className="font-medium text-center">誰があげた？</div>
           )}
-          {isLoading ? (
+          {/* 未服薬の場合のみ家族一覧の取得中・取得失敗時の表示を行う */}
+          {!isChecked && isLoading ? (
             <LoadingSpinner />
-          ) : error || !data ? (
+          ) : !isChecked && (error || !data) ? (
             <p>家族メンバーの取得に失敗しました。</p>
-          ) : data.families.length === 0 ? (
+          ) : displayFamilies.length === 0 ? (
             <div className="flex flex-col items-center gap-7 pt-3 pb-10">
               <p className="text-center font-medium">
                 まだ家族が登録されていません。
@@ -150,7 +161,7 @@ export const FamilySelectPopover: React.FC<FamilySelectPopoverProps> = ({
                 disabled={isChecked}
                 className="flex flex-col gap-2"
               >
-                {data.families.map((family) => (
+                {displayFamilies.map((family) => (
                   <div key={family.id} className="flex items-center gap-2">
                     <RadioGroup.Item
                       id={`${radioGroupId}-${family.id}`}
